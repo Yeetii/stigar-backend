@@ -31,6 +31,24 @@ require "needs['db-tests'].result == 'success'" "${WORKFLOW}" "deploy must wait 
 guards="$(grep -cF "github.event_name == 'workflow_dispatch' && inputs.image_tag != ''" "${WORKFLOW}" || true)"
 [[ "${guards}" -eq 3 ]] || fail "expected 3 workflow_dispatch guards (publish, upload, build), found ${guards}"
 
+# Selective builds: only images whose source changed may be published/built.
+require 'dorny/paths-filter' "${WORKFLOW}" "workflow must detect which images changed"
+require 'Stigar.Core/**' "${WORKFLOW}" "shared Core changes must mark every image changed"
+require "needs.changes.outputs.any == 'true'" "${WORKFLOW}" "publish and build must be gated on detected changes"
+require "steps.image.outputs.changed == 'true'" "${WORKFLOW}" "image build must be gated on that image's change state"
+require 'docker pull "${IMAGE}:latest"' "${WORKFLOW}" "unchanged images must be retagged, not rebuilt"
+require 'docker push "${IMAGE}:${TAG}"' "${WORKFLOW}" "unchanged images must carry the new commit tag"
+
+filter_core="$(sed -n '/filters: |/,/      - name:/p' "${WORKFLOW}" | grep -cF 'Stigar.Core/**' || true)"
+[[ "${filter_core}" -eq 3 ]] || fail "all three filters must list Stigar.Core/** (found ${filter_core})"
+require 'Stigar.Workers/**' "${WORKFLOW}" "workers filter must target Stigar.Workers/**"
+require 'Stigar.Workers.Pmtiles/**' "${WORKFLOW}" "pmtiles filter must target Stigar.Workers.Pmtiles/**"
+[[ "$(grep -cF "needs.changes.outputs.any == 'true'" "${WORKFLOW}" || true)" -eq 3 ]] \
+    || fail "publish, upload and build must all gate on detected changes"
+require "steps.image.outputs.changed != 'true'" "${WORKFLOW}" "retag gate must complement the build gate"
+require 'publish-images.sh image-context ${{ needs.changes.outputs.images }}' "${WORKFLOW}" "publish must get the detected image list"
+require 'only the images whose source changed' "${ROOT_DIR}/deploy/README.md" "README must document selective rebuilds"
+
 for dockerfile in "${ROOT_DIR}/deploy/docker/plain-host.Dockerfile" \
                   "${ROOT_DIR}/Stigar.Workers.Pmtiles/Dockerfile"; do
     name="${dockerfile##*/}"
@@ -48,8 +66,10 @@ require 'publish Stigar.Api api' "${PUBLISH}" "api must be published"
 require 'publish Stigar.Workers workers' "${PUBLISH}" "workers must be published"
 require 'publish Stigar.Workers.Pmtiles pmtiles' "${PUBLISH}" "pmtiles must be published"
 require 'OUTPUT_DIR}/workers/peaks.json' "${PUBLISH}" "workers publish context must include peaks.json"
+require 'images=(api workers pmtiles)' "${PUBLISH}" "publish script must default to all three images"
+require 'case "${name}" in' "${PUBLISH}" "publish script must publish only the requested images"
 
 if [[ "${status}" -eq 0 ]]; then
-    echo "Build pipeline OK: one publish artifact feeds every prebuilt image target; PostGIS tests gate separately; local source builds remain the default."
+    echo "Build pipeline OK: only changed images are published and built; shared changes rebuild all; unchanged images are retagged; PostGIS tests gate separately; local source builds remain the default."
 fi
 exit "${status}"
