@@ -69,13 +69,19 @@ public static class ActivityFirstVisitQueries
         """;
 
     private const string HighwayTileVisitSql = """
-        SELECT h.highway_id, t.tile_x, t.tile_y
-        FROM activity_visited_tiles t
-        CROSS JOIN LATERAL unnest(t.highway_ids) AS h(highway_id)
-        WHERE t.user_id = @user_id
-          AND t.activity_id = ANY(@page_activity_ids)
-          AND h.highway_id = ANY(@highway_ids)
-        ORDER BY h.highway_id, t.tile_x, t.tile_y
+        SELECT highway_id, tile_x, tile_y
+        FROM (
+            SELECT DISTINCT ON (h.highway_id)
+                   h.highway_id, t.tile_x, t.tile_y
+            FROM activity_visited_tiles t
+            CROSS JOIN LATERAL unnest(t.highway_ids) AS h(highway_id)
+            JOIN activities a ON a.id = t.activity_id
+            WHERE t.user_id = @user_id
+              AND t.activity_id = ANY(@page_activity_ids)
+              AND h.highway_id = ANY(@highway_ids)
+            ORDER BY h.highway_id, a.start_date_local, a.id, t.tile_x, t.tile_y
+        ) firsts
+        ORDER BY firsts.highway_id
         """;
 
     /// <summary>Returns, for each peak first visited by one of the page activities, the winning peak and activity ids.</summary>
@@ -103,8 +109,10 @@ public static class ActivityFirstVisitQueries
         => await ReadFirstVisitsAsync(dataSource, HighwayFirstVisitSql, userId, pageActivityIds, cancellationToken);
 
     /// <summary>
-    /// Returns the shard tiles that store the features of the given highways, restricted to
-    /// rows linked by the page activities (the winning first-visit row is among them).
+    /// Returns one shard tile per given highway, preferring the row linked by the highway's
+    /// first-visit activity (same ordering as the first-visit queries); ties broken by the
+    /// lowest tile coordinates. A highway linked by several page activities would otherwise
+    /// yield one row per (activity, tile).
     /// </summary>
     public static async Task<IReadOnlyList<HighwayTileVisit>> GetHighwayTileVisitsAsync(
         NpgsqlDataSource dataSource,
