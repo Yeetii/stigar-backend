@@ -1,0 +1,51 @@
+# Local-only backing services for running the .NET hosts on the machine.
+#
+# This file is deliberately separate from deploy/docker-compose.yml:
+#   - no application images are built or pulled here
+#   - no secrets, host data directories or public exposure are shared
+#   - ports are published on loopback only
+#
+# Start it with: ./dev.sh up
+name: stigar-dev
+
+services:
+  postgres:
+    # Multi-arch equivalent of the production image (same Postgres/PostGIS
+    # versions). The official postgis/postgis tag is amd64-only, so it cannot
+    # run natively on Apple Silicon.
+    image: imresamu/postgis:17-3.5-alpine
+    environment:
+      POSTGRES_DB: strava
+      POSTGRES_USER: strava
+      POSTGRES_PASSWORD: strava
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ./.dev/data/postgres:/var/lib/postgresql/data
+      # Same schema bootstrap the deployed stack uses, applied on an empty data dir.
+      - ./deploy/init-db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U strava -d strava"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    # Hangfire job state must never be evicted under memory pressure.
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory-policy
+      - noeviction
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - ./.dev/data/redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 10

@@ -1,0 +1,23 @@
+{
+  "id": "mock-trails.local",
+  "url": "https://mock-trails.local",
+  "discovery": {
+    "manual": [
+      {
+        "discoveredAtUtc": "2026-01-01T00:00:00Z",
+        "name": "Mock Trail Race",
+        "date": "2026-06-15",
+        "latitude": 59.31,
+        "longitude": 17.96,
+        "distance": "21 km",
+        "elevationGain": 650,
+        "country": "SE",
+        "location": "Stockholm",
+        "raceType": "trail",
+        "organizer": "Mock Trails",
+        "description": "Deterministic mock race for local development.",
+        "sourceUrls": ["https://mock-trails.local/races/mock-trail-race"]
+      }
+    ]
+  }
+}

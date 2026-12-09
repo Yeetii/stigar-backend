@@ -275,6 +275,10 @@ __*
 .DS_Store
 .atl/
 
+# Local development environment: generated secrets and container data.
+# The tracked template is dev-config.example at the repository root.
+.dev/
+
 # Generated geodata tiles and temporary dumps (not source)
 *.pmtiles
 *.pmtiles-journal

@@ -2,18 +2,58 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Attach to API Functions",
+            "name": "Local: API",
             "type": "coreclr",
-            "request": "attach",
-            "preLaunchTask": "start API functions",
-            "processId": "${command:azureFunctions.pickProcess}"
+            "request": "launch",
+            "preLaunchTask": "build",
+            "program": "${workspaceFolder}/Stigar.Api/bin/Debug/net10.0/Stigar.Api.dll",
+            "cwd": "${workspaceFolder}",
+            "envFile": "${workspaceFolder}/.dev/.env",
+            "env": {
+                "OrganizerStore__Provider": "FileSystem",
+                "OrganizerStore__RaceDataDir": "${workspaceFolder}/.dev/data/races",
+                "ShardStore__Provider": "FileSystem",
+                "ShardStore__RootDir": "${workspaceFolder}/.dev/data/shards"
+            },
+            "console": "integratedTerminal"
         },
         {
-            "name": "Attach to Backend Functions",
+            "name": "Local: Worker (schedule)",
             "type": "coreclr",
-            "request": "attach",
-            "preLaunchTask": "start backend functions",
-            "processId": "${command:azureFunctions.pickProcess}"
+            "request": "launch",
+            "preLaunchTask": "build",
+            "program": "${workspaceFolder}/Stigar.Workers/bin/Debug/net10.0/Stigar.Workers.dll",
+            "cwd": "${workspaceFolder}",
+            "envFile": "${workspaceFolder}/.dev/.env",
+            "env": {
+                "WORKER_ROLE": "schedule",
+                "DOTNET_ENVIRONMENT": "Production",
+                "ASPNETCORE_ENVIRONMENT": "Production",
+                "OrganizerStore__Provider": "FileSystem",
+                "OrganizerStore__RaceDataDir": "${workspaceFolder}/.dev/data/races",
+                "ShardStore__Provider": "FileSystem",
+                "ShardStore__RootDir": "${workspaceFolder}/.dev/data/shards"
+            },
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Local: Worker (heavy)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build",
+            "program": "${workspaceFolder}/Stigar.Workers/bin/Debug/net10.0/Stigar.Workers.dll",
+            "cwd": "${workspaceFolder}",
+            "envFile": "${workspaceFolder}/.dev/.env",
+            "env": {
+                "WORKER_ROLE": "heavy",
+                "DOTNET_ENVIRONMENT": "Production",
+                "ASPNETCORE_ENVIRONMENT": "Production",
+                "OrganizerStore__Provider": "FileSystem",
+                "OrganizerStore__RaceDataDir": "${workspaceFolder}/.dev/data/races",
+                "ShardStore__Provider": "FileSystem",
+                "ShardStore__RootDir": "${workspaceFolder}/.dev/data/shards"
+            },
+            "console": "integratedTerminal"
         }
     ]
 }
