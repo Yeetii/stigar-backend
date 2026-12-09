@@ -19,5 +19,6 @@ namespace Stigar.Core.Constants
         public const string MistralScrapeJobs = "mistralScrape";
         public const string EnrichAdminBoundaryJobs = "enrichAdminBoundaryJobs";
         public const string AccountDeleteJobs = "accountDeleteJobs";
+        public const string UserExploreTilesJobs = "userExploreTilesJobs";
     }
 }

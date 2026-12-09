@@ -447,6 +447,61 @@ Activity streak statistics. Requires function API key (`?code=...`).
 
 ---
 
+## Explore Tiles
+
+Self-hosted per-user Explorer / Squadrats overlay grid. The read path only serves a cached payload and never computes tiles. Zoom `14` is the standard overlay grid; zoom `17` is the smaller-squares grid. No third-party tile provider is involved.
+
+### `GET /explore/tiles/{userId}`
+
+🔒 Authenticated (session cookie)
+
+Returns the cached overlay payload for the authenticated user. The `userId` path value must match the session user. This route is registered at the root, outside the `/api` base path.
+
+**Path params**
+| Param | Type | Description |
+|---|---|---|
+| `userId` | string | Strava user id; must equal the session user's id |
+
+**Query params**
+| Param | Type | Default | Values |
+|---|---|---|---|
+| `zoom` | int | `14` | `14`, `17` |
+
+**Response** `200 OK` `application/json`
+```ts
+{
+  tiles: Array<{ x: number; y: number }>
+  square: { x1: number; y1: number; x2: number; y2: number }
+  cluster: Array<{ x: number; y: number }>
+  restCluster: Array<{ x: number; y: number }>
+}
+```
+
+`x`/`y` are integer slippy indices at the requested zoom (z14: 0–16383, z17: 0–131071). `square` is the inclusive bounds of the largest fully filled square of tiles; `cluster` is the largest 4-connected component; `restCluster` is every other component flattened. When no cached payload exists yet, all lists are empty and `square` is zeroed.
+
+**Errors**
+- `400` — `zoom` is not `14` or `17`
+- `401` — missing or invalid session
+- `403` — `userId` does not match the session user
+
+### `POST /admin/explore/backfill`
+
+🔒 Admin only
+
+Bumps the `ActivityExploreTiles` job epoch. The existing five-minute poll then re-enqueues every activity so the per-user tiles and their cached payloads are rebuilt from scratch. No rows are rewritten by this call. This route is registered at the root, outside the `/api` base path.
+
+**Response** `200 OK` `application/json`
+```ts
+{
+  epoch: number   // new epoch value
+}
+```
+
+**Errors**
+- `401` — missing or invalid `x-admin-key` header
+
+---
+
 ## Routing
 
 ### `POST /route`

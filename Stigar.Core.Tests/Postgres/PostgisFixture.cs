@@ -77,6 +77,7 @@ public sealed class PostgisFixture : IAsyncLifetime
                 ('activity.summits', 1),
                 ('activity.visitedPaths', 1),
                 ('activity.visitedAreas', 1),
+                ('activity.exploreTiles', 1),
                 ('adminBoundary.metrics', 1)
             ON CONFLICT (job_type) DO NOTHING
             """);

@@ -8,6 +8,7 @@ public enum ActivitySyncStage
     SummitedPeaks,
     VisitedPaths,
     VisitedAreas,
+    ActivityExploreTiles,
 }
 
 public class UserSyncStatusService(IUserRepository users, IActivityRepository activities)
@@ -78,6 +79,11 @@ public class UserSyncStatusService(IUserRepository users, IActivityRepository ac
 
     private async Task IncrementProcessedActivities(string userId, ActivitySyncStage stage, CancellationToken cancellationToken)
     {
+        // Explore tiles has no per-user processed-activity counter; the activity-level stage
+        // stamp written by TryMarkActivityStageProcessed is the whole completion record.
+        if (stage == ActivitySyncStage.ActivityExploreTiles)
+            return;
+
         await PatchUserSyncStatus(userId, status =>
         {
             switch (stage)
@@ -137,10 +143,12 @@ public class UserSyncStatusService(IUserRepository users, IActivityRepository ac
             SummitedPeaksEpoch = current?.SummitedPeaksEpoch ?? 0,
             VisitedPathsEpoch = current?.VisitedPathsEpoch ?? 0,
             VisitedAreasEpoch = current?.VisitedAreasEpoch ?? 0,
+            ExploreTilesEpoch = current?.ExploreTilesEpoch ?? 0,
             SportTypeExcluded = current?.SportTypeExcluded ?? false,
             SummitedPeaksDoneAtUtc = current?.SummitedPeaksDoneAtUtc,
             VisitedPathsDoneAtUtc = current?.VisitedPathsDoneAtUtc,
             VisitedAreasDoneAtUtc = current?.VisitedAreasDoneAtUtc,
+            ExploreTilesDoneAtUtc = current?.ExploreTilesDoneAtUtc,
             LastUpdatedAtUtc = current?.LastUpdatedAtUtc,
             LastProcessingError = current?.LastProcessingError,
             EnqueuedAtUtc = current?.EnqueuedAtUtc,
@@ -162,6 +170,7 @@ public class UserSyncStatusService(IUserRepository users, IActivityRepository ac
             ActivitySyncStage.SummitedPeaks => status?.SummitedPeaksEpoch ?? 0,
             ActivitySyncStage.VisitedPaths => status?.VisitedPathsEpoch ?? 0,
             ActivitySyncStage.VisitedAreas => status?.VisitedAreasEpoch ?? 0,
+            ActivitySyncStage.ActivityExploreTiles => status?.ExploreTilesEpoch ?? 0,
             _ => throw new ArgumentOutOfRangeException(nameof(stage), stage, null),
         };
 
@@ -180,6 +189,10 @@ public class UserSyncStatusService(IUserRepository users, IActivityRepository ac
             case ActivitySyncStage.VisitedAreas:
                 status.VisitedAreasEpoch = epoch;
                 status.VisitedAreasDoneAtUtc = processedAtUtc;
+                break;
+            case ActivitySyncStage.ActivityExploreTiles:
+                status.ExploreTilesEpoch = epoch;
+                status.ExploreTilesDoneAtUtc = processedAtUtc;
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(stage), stage, null);
