@@ -225,9 +225,15 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml \
 
 ## GitHub Actions automatic deploy
 
-`.github/workflows/selfhosted-deploy.yml` runs `verify-role-coverage.sh`, builds
-the `api`, `backend` and `pmtiles` images from the plain-host Dockerfiles,
-pushes them to GHCR tagged with the commit SHA and `latest`, joins the tailnet as
+`.github/workflows/selfhosted-deploy.yml` runs `verify-role-coverage.sh`, then
+builds and pushes **only the images whose source changed**: `api` for
+`Stigar.Api/**`, `workers` for `Stigar.Workers/**`, `pmtiles` for
+`Stigar.Workers.Pmtiles/**`. Changes to `Stigar.Core/**`,
+`Directory.Build.props`, `deploy/**` or the workflow itself rebuild all three.
+Unchanged images are retagged from `latest` to the new commit SHA instead of
+rebuilt, so `deploy.sh` can still pull every image with one `IMAGE_TAG`. The
+builds use the plain-host Dockerfiles, push to GHCR tagged with the commit SHA
+and `latest`, join the tailnet as
 an ephemeral `tag:ci` node, syncs `deploy/` to the server over Tailscale SSH
 (excluding `.env`, `backups/` and the Ansible inventory), then pulls and restarts
 the stack.

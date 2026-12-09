@@ -27,7 +27,85 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  # Only the images whose source changed are published and built. Every image
+  # lists the shared inputs in its filter, so a Core/deploy/workflow change
+  # rebuilds all three. Manual dispatch has no base commit to diff, so it is
+  # handled explicitly below instead of by the filter.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      api: ${{ steps.select.outputs.api }}
+      workers: ${{ steps.select.outputs.workers }}
+      pmtiles: ${{ steps.select.outputs.pmtiles }}
+      any: ${{ steps.select.outputs.any }}
+      images: ${{ steps.select.outputs.images }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Detect changed images
+        id: filter
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            api:
+              - 'Stigar.Api/**'
+              - 'Stigar.Core/**'
+              - 'Directory.Build.props'
+              - 'deploy/**'
+              - '.github/workflows/selfhosted-deploy.yml'
+            workers:
+              - 'Stigar.Workers/**'
+              - 'Stigar.Core/**'
+              - 'Directory.Build.props'
+              - 'deploy/**'
+              - '.github/workflows/selfhosted-deploy.yml'
+            pmtiles:
+              - 'Stigar.Workers.Pmtiles/**'
+              - 'Stigar.Core/**'
+              - 'Directory.Build.props'
+              - 'deploy/**'
+              - '.github/workflows/selfhosted-deploy.yml'
+
+      - name: Resolve images to build
+        id: select
+        env:
+          API: ${{ steps.filter.outputs.api }}
+          WORKERS: ${{ steps.filter.outputs.workers }}
+          PMTILES: ${{ steps.filter.outputs.pmtiles }}
+          # A manual dispatch with no image_tag builds the current commit in full.
+          FORCE_ALL: ${{ github.event_name == 'workflow_dispatch' && inputs.image_tag == '' }}
+        run: |
+          set -euo pipefail
+          if [[ "${FORCE_ALL}" == "true" ]]; then
+            api=true
+            workers=true
+            pmtiles=true
+          else
+            api="${API}"
+            workers="${WORKERS}"
+            pmtiles="${PMTILES}"
+          fi
+
+          images=()
+          if [[ "${api}" == "true" ]]; then images+=(api); fi
+          if [[ "${workers}" == "true" ]]; then images+=(workers); fi
+          if [[ "${pmtiles}" == "true" ]]; then images+=(pmtiles); fi
+
+          {
+            echo "api=${api}"
+            echo "workers=${workers}"
+            echo "pmtiles=${pmtiles}"
+            echo "images=${images[*]:-}"
+            if (( ${#images[@]} > 0 )); then echo "any=true"; else echo "any=false"; fi
+          } >>"${GITHUB_OUTPUT}"
+
+          echo "Images to build: ${images[*]:-none}"
+
   verify:
+    needs: changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -54,6 +132,9 @@ jobs:
       - name: Verify the shared-build pipeline contract
         run: ./deploy/scripts/verify-build-pipeline.sh
 
+      - name: Verify selective-build regression probes
+        run: ./deploy/scripts/test-selective-builds.sh
+
       - name: Build solution
         run: dotnet build strava.sln -c Release
 
@@ -63,13 +144,14 @@ jobs:
         run: dotnet test strava.sln -c Release --no-build --filter "FullyQualifiedName!~Stigar.Core.Tests.Postgres"
 
       # The Docker images consume this single publish output instead of each
-      # recompiling the same projects in their own SDK build stage.
+      # recompiling the same projects in their own SDK build stage. Only the
+      # projects behind changed images are published.
       - name: Publish image inputs
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.image_tag != '') }}
-        run: ./deploy/scripts/publish-images.sh
+        if: ${{ needs.changes.outputs.any == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.image_tag != '') }}
+        run: ./deploy/scripts/publish-images.sh image-context ${{ needs.changes.outputs.images }}
 
       - name: Upload prebuilt image inputs
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.image_tag != '') }}
+        if: ${{ needs.changes.outputs.any == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.image_tag != '') }}
         uses: actions/upload-artifact@v4
         with:
           name: stigar-image-context
@@ -78,8 +160,10 @@ jobs:
           if-no-files-found: error
 
   build:
-    needs: verify
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.image_tag != '') }}
+    needs:
+      - changes
+      - verify
+    if: ${{ needs.changes.outputs.any == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.image_tag != '') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -120,7 +204,29 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Resolve change state for ${{ matrix.name }}
+        id: image
+        env:
+          NAME: ${{ matrix.name }}
+          API: ${{ needs.changes.outputs.api }}
+          WORKERS: ${{ needs.changes.outputs.workers }}
+          PMTILES: ${{ needs.changes.outputs.pmtiles }}
+        run: |
+          set -euo pipefail
+          case "${NAME}" in
+            api) changed="${API}" ;;
+            workers) changed="${WORKERS}" ;;
+            pmtiles) changed="${PMTILES}" ;;
+            *) echo "Unknown image: ${NAME}" >&2; exit 2 ;;
+          esac
+          if [[ "${changed}" == "true" ]]; then
+            echo "changed=true" >>"${GITHUB_OUTPUT}"
+          else
+            echo "changed=false" >>"${GITHUB_OUTPUT}"
+          fi
+
       - name: Build and push ${{ matrix.name }} image
+        if: ${{ steps.image.outputs.changed == 'true' }}
         uses: docker/build-push-action@v6
         with:
           context: image-context/${{ matrix.name }}
@@ -135,6 +241,21 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/stigar-${{ matrix.name }}:latest
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+      # deploy.sh pulls every image with one IMAGE_TAG, so an unchanged image
+      # still needs a tag for this commit. Copying :latest to :sha costs a
+      # registry layer copy instead of a full build.
+      - name: Retag unchanged ${{ matrix.name }} image
+        if: ${{ steps.image.outputs.changed != 'true' }}
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/stigar-${{ matrix.name }}
+          TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          echo "==> ${IMAGE} unchanged; retagging :latest as ${TAG}"
+          docker pull "${IMAGE}:latest"
+          docker tag "${IMAGE}:latest" "${IMAGE}:${TAG}"
+          docker push "${IMAGE}:${TAG}"
 
   # Starts after verify and runs alongside build. The 34 PostGIS tests share
   # one Testcontainers fixture and a serialized collection, so their ~20s is
