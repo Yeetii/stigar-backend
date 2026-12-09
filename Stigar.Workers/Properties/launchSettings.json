@@ -2,7 +2,9 @@
   "profiles": {
     "Stigar.Workers": {
       "commandName": "Project",
-      "commandLineArgs": "--port 7127",
+      "environmentVariables": {
+        "WORKER_ROLE": "schedule"
+      },
       "launchBrowser": false
     }
   }

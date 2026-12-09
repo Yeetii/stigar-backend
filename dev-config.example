@@ -1,0 +1,26 @@
+# Local-only configuration. Copy to .dev/.env with `./dev.sh init`.
+# All values here are placeholders. Nothing in this file points at a deployed
+# stack: the only reachable hosts are localhost services started by dev.sh.
+
+DOTNET_ENVIRONMENT=Development
+ASPNETCORE_ENVIRONMENT=Development
+# Bind to loopback only; the local API is never exposed on the LAN.
+ASPNETCORE_URLS=http://127.0.0.1:7071
+
+# Matches docker-compose.dev.yml. Keep the loopback host.
+PostgresConnectionString="Host=localhost;Port=5432;Database=strava;Username=strava;Password=strava;GSS Encryption Mode=Disable"
+RedisConnectionString="localhost:6379,abortConnect=false"
+
+# Placeholder credentials. The local hosts boot with these; calls to external
+# providers will fail until you supply your own test credentials.
+StravaClientSecret=local-dev-placeholder
+stravaVerifyToken=local-dev-placeholder
+AdminApiKey=local-dev-placeholder
+MistralStudioApiUrl=https://api.mistral.ai/v1/conversations
+MistralStudioAgentId=local-dev-placeholder
+MistralStudioApiKey=local-dev-placeholder
+
+# Local browser clients. Add your own dev server port if needed.
+AllowedOrigins=http://localhost:7071,http://localhost:5173
+
+Logging__LogLevel__Default=Information

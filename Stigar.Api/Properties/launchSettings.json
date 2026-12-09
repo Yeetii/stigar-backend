@@ -2,7 +2,9 @@
   "profiles": {
     "API": {
       "commandName": "Project",
-      "commandLineArgs": "--port 7051",
+      "environmentVariables": {
+        "ASPNETCORE_URLS": "http://127.0.0.1:7071"
+      },
       "launchBrowser": false
     }
   }
