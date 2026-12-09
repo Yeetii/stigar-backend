@@ -14,7 +14,7 @@ S4. `deploy/README.md` GitHub Actions description must state that only changed i
 
 ## Tasks
 
-T1 — S1-S4 — inline — status: done — commit: a3f7c17 — Risk: item 6 (CI/deploy). Added a `changes` job with per-image path filters (shared inputs fan out to all three), selective `publish-images.sh`, gated publish/build, and a `:latest` → `:sha` retag for unchanged images so `docker compose pull` still works. Added durable runtime probes and extended the pipeline verifier.
+T1 — S1-S4 — inline — status: done — commit: 3a79a69 — Risk: item 6 (CI/deploy). Added a `changes` job with per-image path filters (shared inputs fan out to all three), selective `publish-images.sh`, gated publish/build, and a `:latest` → `:sha` retag for unchanged images so `docker compose pull` still works. Added durable runtime probes and extended the pipeline verifier.
 
 Risk: item 6 (CI/deploy) — the real GitHub Actions runtime (dorny action, docker build/push, GHCR, tailnet SSH deploy) cannot be exercised locally; mitigated with extracted-step execution, baseline comparisons, contract verifiers and a dedicated regression probe script. A one-off `workflow_dispatch` with a non-empty `image_tag` on GitHub is the recommended end-to-end smoke test.
 
