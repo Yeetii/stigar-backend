@@ -74,6 +74,48 @@ public class GeoSpatialFunctionsTests
         Assert.Equal(0.1112, distance, 4);
     }
 
+    [Fact]
+    public void EncodePolyline_MatchesKnownEncodedPolyline()
+    {
+        // Canonical Google polyline example points: (38.5, -120.2), (40.7, -120.95), (43.252, -126.453).
+        var coordinates = new List<Coordinate>
+        {
+            new(-120.2, 38.5),
+            new(-120.95, 40.7),
+            new(-126.453, 43.252),
+        };
+
+        Assert.Equal("_p~iF~ps|U_ulLnnqC_mqNvxq`@", GeoSpatialFunctions.EncodePolyline(coordinates));
+    }
+
+    [Fact]
+    public void EncodePolyline_RoundTripsThroughDecodePolyline()
+    {
+        var coordinates = new List<Coordinate>
+        {
+            new(13.09474, 63.39592),
+            new(13.09475, 63.39593),
+            new(-120.95, -40.7),
+            new(11.11111, 59.00001),
+        };
+
+        var decoded = GeoSpatialFunctions.DecodePolyline(GeoSpatialFunctions.EncodePolyline(coordinates)).ToArray();
+
+        Assert.Equal(coordinates.Count, decoded.Length);
+        for (var i = 0; i < coordinates.Count; i++)
+        {
+            Assert.Equal(coordinates[i].Lat, decoded[i].Lat, 5);
+            Assert.Equal(coordinates[i].Lng, decoded[i].Lng, 5);
+        }
+    }
+
+    [Fact]
+    public void EncodePolyline_EmptyOrNullCoordinates_ReturnNull()
+    {
+        Assert.Null(GeoSpatialFunctions.EncodePolyline(null));
+        Assert.Null(GeoSpatialFunctions.EncodePolyline([]));
+    }
+
     public static IEnumerable<object[]> MaxDistanceData =>
         [
             [new List<Coordinate> { new(14, 13), new(14.001, 13) }, 108.35],

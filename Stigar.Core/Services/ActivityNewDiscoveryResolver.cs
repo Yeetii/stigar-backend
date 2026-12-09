@@ -1,6 +1,7 @@
 using System.Globalization;
 using BAMCIS.GeoJSON;
 using Npgsql;
+using Stigar.Core.Geo;
 using Stigar.Core.Models;
 using Stigar.Core.Services.Postgres.Spatial;
 using Stigar.Core.Services.Shards;
@@ -10,8 +11,9 @@ namespace Stigar.Core.Services;
 /// <summary>A peak discovered by an activity, with the resolved OSM name and elevation (either may be null).</summary>
 public sealed record DiscoveredPeak(string PeakId, string? Name, float? Elevation);
 
-/// <summary>A path visited for the first time by an activity; unnamed paths keep a null name.</summary>
-public sealed record DiscoveredPath(string HighwayId, string? Name);
+/// <summary>A path visited for the first time by an activity; unnamed paths keep a null name, and the
+/// geometry is the encoded Google polyline of the highway from the shard features (null when unresolvable).</summary>
+public sealed record DiscoveredPath(string HighwayId, string? Name, string? Polyline);
 
 /// <summary>An area entered for the first time by an activity, with the read-time resolved name and type.</summary>
 public sealed record DiscoveredArea(string AreaId, string Name, string AreaType);
@@ -155,6 +157,43 @@ public static class ActivityNewDiscoveryResolver
         return lookup;
     }
 
+    /// <summary>
+    /// Builds the highway id → encoded polyline lookup from shard features, mirroring
+    /// <see cref="PathNameLookupFromFeatures"/>. Highways whose feature has no line geometry
+    /// map to null; highways absent from the shards are not in the dictionary and fall back
+    /// to null at the call site.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string?> PathPolylineLookupFromFeatures(IEnumerable<Feature> features)
+    {
+        var lookup = new Dictionary<string, string?>();
+        foreach (var feature in features)
+        {
+            var osmId = GetText(feature.Properties, "osmId");
+            if (osmId is null)
+                continue;
+
+            lookup[osmId] = EncodePolylineFromGeometry(feature.Geometry);
+        }
+
+        return lookup;
+    }
+
+    /// <summary>
+    /// Encodes a feature's line geometry as a Google polyline. MultiLineString parts are
+    /// joined in order into one polyline; other geometry types (or no geometry) return null.
+    /// </summary>
+    public static string? EncodePolylineFromGeometry(Geometry? geometry)
+        => geometry switch
+        {
+            LineString line => GeoSpatialFunctions.EncodePolyline(line.Coordinates.Select(ToCoordinate)),
+            MultiLineString multiLine => GeoSpatialFunctions.EncodePolyline(
+                multiLine.Coordinates.SelectMany(part => part.Coordinates).Select(ToCoordinate)),
+            _ => null,
+        };
+
+    private static Coordinate ToCoordinate(Position position)
+        => new(position.Longitude, position.Latitude);
+
     private static async Task<IReadOnlyList<(string ActivityId, DiscoveredPeak Peak)>> ResolvePeaksAsync(
         IPeakRepository peaksRepository,
         IReadOnlyList<EntityFirstVisit> peakVisits,
@@ -260,11 +299,13 @@ public static class ActivityNewDiscoveryResolver
 
         var features = await shardFeatureClient.GetFeaturesForShards(tiles, cancellationToken);
         var namesById = PathNameLookupFromFeatures(features);
+        var polylinesById = PathPolylineLookupFromFeatures(features);
 
         return highwayVisits
             .Select(visit => (visit.FirstActivityId, new DiscoveredPath(
                 visit.EntityId,
-                namesById.TryGetValue(visit.EntityId, out var name) ? name : null)))
+                namesById.TryGetValue(visit.EntityId, out var name) ? name : null,
+                polylinesById.TryGetValue(visit.EntityId, out var polyline) ? polyline : null)))
             .ToList();
     }
 
