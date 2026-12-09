@@ -57,6 +57,7 @@ public static class EndpointMappings
         Stigar.Api.Endpoints.Admin.PostOrganizerRedirect.Map(app);
         Stigar.Api.Endpoints.Admin.PostRaceDiscovery.Map(app);
         Stigar.Api.Endpoints.Admin.PostRaceEvent.Map(app);
+        Stigar.Api.Endpoints.Admin.BackfillExploreTiles.Map(app);
         Stigar.Api.Endpoints.Admin.BumpJobEpoch.Map(app);
         Stigar.Api.Endpoints.Admin.RefetchUserActivities.Map(app);
         Stigar.Api.Endpoints.Admin.RefreshUserStravaToken.Map(app);
@@ -77,6 +78,7 @@ public static class EndpointMappings
         Stigar.Api.Endpoints.Backend.StoreCuratedPeaksGroups.Map(app);
         Stigar.Api.Endpoints.Backend.StravaWebhook.Map(app);
         Stigar.Api.Endpoints.Backend.TestScrapeUrl.Map(app);
+        Stigar.Api.Endpoints.Explore.GetExploreTiles.Map(app);
         Stigar.Api.Endpoints.GarminCourses.DeleteGarminCourse.Map(app);
         Stigar.Api.Endpoints.GarminCourses.GetGarminCourse.Map(app);
         Stigar.Api.Endpoints.GarminCourses.GetGarminCourseGpx.Map(app);
