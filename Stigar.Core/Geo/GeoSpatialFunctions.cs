@@ -1,4 +1,5 @@
 using Stigar.Core.Models;
+using System.Text;
 
 namespace Stigar.Core.Geo;
 
@@ -100,6 +101,48 @@ public static class GeoSpatialFunctions
 
             yield return new Coordinate(Convert.ToDouble(currentLng) / 1E5, Convert.ToDouble(currentLat) / 1E5);
         }
+    }
+
+    /// <summary>
+    /// Encodes coordinates as a Google/Strava polyline at 1e-5 precision — the inverse of
+    /// <see cref="DecodePolyline"/>. Returns null for a null or empty sequence so callers
+    /// can emit a null wire value for unresolvable geometry.
+    /// </summary>
+    public static string? EncodePolyline(IEnumerable<Coordinate>? coordinates)
+    {
+        var points = coordinates?.ToList();
+        if (points is null || points.Count == 0)
+            return null;
+
+        var builder = new StringBuilder();
+        int previousLat = 0;
+        int previousLng = 0;
+
+        foreach (var point in points)
+        {
+            var lat = (int)Math.Round(point.Lat * 1e5, MidpointRounding.AwayFromZero);
+            var lng = (int)Math.Round(point.Lng * 1e5, MidpointRounding.AwayFromZero);
+            AppendDelta(builder, lat - previousLat);
+            AppendDelta(builder, lng - previousLng);
+            previousLat = lat;
+            previousLng = lng;
+        }
+
+        return builder.ToString();
+    }
+
+    private static void AppendDelta(StringBuilder builder, int delta)
+    {
+        // Zig-zag: left-shift and invert negative deltas so the sign rides in bit 0.
+        var value = delta < 0 ? ~(delta << 1) : delta << 1;
+        do
+        {
+            var chunk = value & 0x1f;
+            value >>= 5;
+            if (value != 0)
+                chunk |= 0x20;
+            builder.Append((char)(chunk + 63));
+        } while (value != 0);
     }
 
     public static Coordinate ShiftCoordinate(Coordinate coordinate, double shiftLonMetres, double shiftLatMetres)

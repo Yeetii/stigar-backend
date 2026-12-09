@@ -61,7 +61,7 @@ public class GetActivityStatuses
 
     private sealed record NewPeakDiscoveryDto(string? Name, float? Elevation);
 
-    private sealed record NewPathDiscoveryDto(string? Name);
+    private sealed record NewPathDiscoveryDto(string? Name, string? Polyline);
 
     private sealed record NewAreaDiscoveryDto(string Name, string AreaType);
 
@@ -136,7 +136,7 @@ public class GetActivityStatuses
 
     private static NewDiscoveriesDto ToDto(ActivityNewDiscoveries discoveries) => new(
         discoveries.Peaks.Select(peak => new NewPeakDiscoveryDto(peak.Name, peak.Elevation)).ToArray(),
-        discoveries.Paths.Select(path => new NewPathDiscoveryDto(path.Name)).ToArray(),
+        discoveries.Paths.Select(path => new NewPathDiscoveryDto(path.Name, path.Polyline)).ToArray(),
         discoveries.Areas.Select(area => new NewAreaDiscoveryDto(area.Name, area.AreaType)).ToArray());
 
     public static int ParseLimit(string? rawLimit)

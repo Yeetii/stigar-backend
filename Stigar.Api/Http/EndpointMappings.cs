@@ -37,6 +37,7 @@ public static class EndpointMappings
         Stigar.Api.GetStreaks.Map(app);
         Stigar.Api.Endpoints.PostLogin.Map(app);
         Stigar.Api.Endpoints.PostLogout.Map(app);
+        Stigar.Api.Endpoints.Activities.GetActivityById.Map(app);
         Stigar.Api.Endpoints.Admin.FetchCountries.Map(app);
         Stigar.Api.Endpoints.Admin.GetAdminStatus.Map(app);
         Stigar.Api.Endpoints.Admin.GetJobEpochs.Map(app);

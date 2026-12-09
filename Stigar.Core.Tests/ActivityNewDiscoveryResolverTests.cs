@@ -1,4 +1,5 @@
 using BAMCIS.GeoJSON;
+using Stigar.Core.Geo;
 using Stigar.Core.Models;
 using Stigar.Core.Services;
 
@@ -106,6 +107,49 @@ public sealed class ActivityNewDiscoveryResolverTests
         Assert.Equal(2, lookup.Count);
     }
 
+    [Fact]
+    public void PathPolylineLookupFromFeatures_EncodesLineGeometryAsGooglePolyline()
+    {
+        var line = PathFeature("way/10", "Kungsleden", new LineString(
+            [new Position(-120.2, 38.5), new Position(-120.95, 40.7)]));
+
+        var lookup = ActivityNewDiscoveryResolver.PathPolylineLookupFromFeatures([line]);
+
+        // First two points of the canonical Google polyline example: (38.5, -120.2), (40.7, -120.95).
+        Assert.Equal("_p~iF~ps|U_ulLnnqC", lookup["way/10"]);
+    }
+
+    [Fact]
+    public void PathPolylineLookupFromFeatures_NullForNonLineGeometryAndMissingFeatures()
+    {
+        // Point geometry cannot be rendered as a path; the wire contract emits null.
+        var point = PathFeature("way/20", null);
+
+        var lookup = ActivityNewDiscoveryResolver.PathPolylineLookupFromFeatures([point]);
+
+        Assert.Null(lookup["way/20"]);
+        Assert.False(lookup.ContainsKey("way/30"));
+    }
+
+    [Fact]
+    public void PathPolylineLookupFromFeatures_JoinsMultiLineStringPartsInOrder()
+    {
+        var multiLine = PathFeature("way/40", null, new MultiLineString(
+        [
+            new LineString([new Position(0, 0), new Position(1, 1)]),
+            new LineString([new Position(2, 2), new Position(3, 3)]),
+        ]));
+
+        var lookup = ActivityNewDiscoveryResolver.PathPolylineLookupFromFeatures([multiLine]);
+
+        var decoded = GeoSpatialFunctions.DecodePolyline(lookup["way/40"]).ToArray();
+        Assert.Equal(4, decoded.Length);
+        Assert.Equal(0, decoded[0].Lng, 5);
+        Assert.Equal(0, decoded[0].Lat, 5);
+        Assert.Equal(3, decoded[^1].Lng, 5);
+        Assert.Equal(3, decoded[^1].Lat, 5);
+    }
+
     private static StoredFeature Feature(string? peakName, Dictionary<string, dynamic>? properties = null, string? featureId = null)
     {
         properties ??= [];
@@ -125,7 +169,7 @@ public sealed class ActivityNewDiscoveryResolverTests
         };
     }
 
-    private static Feature PathFeature(string? osmId, string? name)
+    private static Feature PathFeature(string? osmId, string? name, Geometry? geometry = null)
     {
         var properties = new Dictionary<string, dynamic>();
         if (osmId is not null)
@@ -133,6 +177,6 @@ public sealed class ActivityNewDiscoveryResolverTests
         if (name is not null)
             properties["name"] = name;
 
-        return new Feature(new Point(new Position(0, 0)), properties, null, new FeatureId(osmId ?? "no-osm-id"));
+        return new Feature(geometry ?? new Point(new Position(0, 0)), properties, null, new FeatureId(osmId ?? "no-osm-id"));
     }
 }
