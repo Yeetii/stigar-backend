@@ -6,6 +6,7 @@ public enum JobEpochType
     ActivitySummits,
     ActivityVisitedPaths,
     ActivityVisitedAreas,
+    ActivityExploreTiles,
     AdminBoundaryMetrics,
 }
 
@@ -18,6 +19,7 @@ public static class JobEpochKeys
     public const string ActivitySummits = "activity.summits";
     public const string ActivityVisitedPaths = "activity.visitedPaths";
     public const string ActivityVisitedAreas = "activity.visitedAreas";
+    public const string ActivityExploreTiles = "activity.exploreTiles";
     public const string AdminBoundaryMetrics = "adminBoundary.metrics";
 
     public static string For(JobEpochType type) => type switch
@@ -25,6 +27,7 @@ public static class JobEpochKeys
         JobEpochType.ActivitySummits => ActivitySummits,
         JobEpochType.ActivityVisitedPaths => ActivityVisitedPaths,
         JobEpochType.ActivityVisitedAreas => ActivityVisitedAreas,
+        JobEpochType.ActivityExploreTiles => ActivityExploreTiles,
         JobEpochType.AdminBoundaryMetrics => AdminBoundaryMetrics,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
     };
@@ -36,6 +39,7 @@ public static class JobEpochKeys
             ActivitySummits => JobEpochType.ActivitySummits,
             ActivityVisitedPaths => JobEpochType.ActivityVisitedPaths,
             ActivityVisitedAreas => JobEpochType.ActivityVisitedAreas,
+            ActivityExploreTiles => JobEpochType.ActivityExploreTiles,
             AdminBoundaryMetrics => JobEpochType.AdminBoundaryMetrics,
             _ => default,
         };
@@ -47,6 +51,7 @@ public static class JobEpochKeys
         ActivitySummits,
         ActivityVisitedPaths,
         ActivityVisitedAreas,
+        ActivityExploreTiles,
         AdminBoundaryMetrics,
     ];
 }

@@ -44,6 +44,9 @@ public interface IBackendAdminQueries
         long pathsEpoch,
         long areasEpoch,
         int limit,
+        // Defaulted so existing callers that predate explore tiles keep their behaviour:
+        // epoch 0 makes this stage pending for no activity.
+        long exploreTilesEpoch = 0,
         CancellationToken cancellationToken = default);
 
     /// <summary>Marks activities as claimed by the polling job so later polls skip them.</summary>

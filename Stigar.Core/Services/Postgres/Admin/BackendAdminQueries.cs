@@ -31,6 +31,7 @@ public sealed class BackendAdminQueries(NpgsqlDataSource dataSource) : IBackendA
                   COALESCE((processing_status->>'summitedPeaksEpoch')::bigint, 0) < @summits_epoch
                OR COALESCE((processing_status->>'visitedPathsEpoch')::bigint, 0) < @paths_epoch
                OR COALESCE((processing_status->>'visitedAreasEpoch')::bigint, 0) < @areas_epoch
+               OR COALESCE((processing_status->>'exploreTilesEpoch')::bigint, 0) < @explore_tiles_epoch
               )
           AND COALESCE((processing_status->>'enqueuedAtUtc')::timestamptz, 'epoch')
               < NOW() - INTERVAL '{{QueueWindowHours}} hours'
@@ -104,12 +105,14 @@ public sealed class BackendAdminQueries(NpgsqlDataSource dataSource) : IBackendA
         long pathsEpoch,
         long areasEpoch,
         int limit,
+        long exploreTilesEpoch = 0,
         CancellationToken cancellationToken = default)
     {
         await using var command = dataSource.CreateCommand(ActivityIdsNeedingProcessingSql);
         command.Parameters.AddValue("summits_epoch", summitsEpoch);
         command.Parameters.AddValue("paths_epoch", pathsEpoch);
         command.Parameters.AddValue("areas_epoch", areasEpoch);
+        command.Parameters.AddValue("explore_tiles_epoch", exploreTilesEpoch);
         command.Parameters.AddValue("limit", limit);
         return await ReadStringsAsync(command, cancellationToken);
     }

@@ -75,11 +75,13 @@ public class ActivityProcessingStatus
     public long? SummitedPeaksEpoch { get; set; }
     public long? VisitedPathsEpoch { get; set; }
     public long? VisitedAreasEpoch { get; set; }
+    public long? ExploreTilesEpoch { get; set; }
 
     public bool SportTypeExcluded { get; set; }
     public DateTime? SummitedPeaksDoneAtUtc { get; set; }
     public DateTime? VisitedPathsDoneAtUtc { get; set; }
     public DateTime? VisitedAreasDoneAtUtc { get; set; }
+    public DateTime? ExploreTilesDoneAtUtc { get; set; }
     public DateTime? LastUpdatedAtUtc { get; set; }
     public string? LastProcessingError { get; set; }
 

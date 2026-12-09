@@ -65,6 +65,11 @@ public interface IVisitedAreasJob
     Task ExecuteAsync(ActivityIdJob job, CancellationToken cancellationToken);
 }
 
+public interface IExploreTilesJob
+{
+    Task ExecuteAsync(ActivityIdJob job, CancellationToken cancellationToken);
+}
+
 /// <summary>Typed enqueue helpers so no producer hand-builds a transport envelope.</summary>
 public static class JobEnqueueExtensions
 {
@@ -111,4 +116,7 @@ public static class JobEnqueueExtensions
 
     public static string EnqueueVisitedAreas(this IBackgroundJobClient jobs, ActivityIdJob job) =>
         Enqueue<IVisitedAreasJob>(jobs, QueueConfig.CalculateVisitedAreasJobs, x => x.ExecuteAsync(job, CancellationToken.None));
+
+    public static string EnqueueExploreTiles(this IBackgroundJobClient jobs, ActivityIdJob job) =>
+        Enqueue<IExploreTilesJob>(jobs, QueueConfig.UserExploreTilesJobs, x => x.ExecuteAsync(job, CancellationToken.None));
 }
