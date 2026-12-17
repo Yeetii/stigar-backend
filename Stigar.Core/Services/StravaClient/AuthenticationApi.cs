@@ -64,8 +64,26 @@ public class AuthenticationApi(HttpClient _httpClient, IConfiguration configurat
 
         var responseBody = await response.Content.ReadAsStringAsync();
         if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException(
-                $"Strava token exchange failed with {(int)response.StatusCode} {response.ReasonPhrase}. Response body: {responseBody}");
+        {
+            string? error = null;
+            string? errorDescription = null;
+            try
+            {
+                using var errorDocument = JsonDocument.Parse(responseBody);
+                error = errorDocument.RootElement.TryGetProperty("error", out var errorProperty)
+                    ? errorProperty.GetString()
+                    : null;
+                errorDescription = errorDocument.RootElement.TryGetProperty("error_description", out var descriptionProperty)
+                    ? descriptionProperty.GetString()
+                    : null;
+            }
+            catch (JsonException)
+            {
+                // Preserve the HTTP failure even when Strava returns a non-JSON body.
+            }
+
+            throw new StravaTokenExchangeException(response.StatusCode, error, errorDescription);
+        }
 
         var tokenResponse = JsonSerializer.Deserialize<TokenResponse>(responseBody)
             ?? throw new JsonException($"Could not parse token response. Response body: {responseBody}");

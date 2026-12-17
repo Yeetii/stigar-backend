@@ -1,4 +1,5 @@
 using Stigar.Core.Models;
+using Microsoft.Extensions.Logging;
 using Stigar.Core.Services.Postgres;
 using Stigar.Core.Services.StravaClient;
 using Stigar.Core.Services.StravaClient.Model;
@@ -6,6 +7,7 @@ using Stigar.Core.Services.StravaClient.Model;
 namespace Stigar.Core.Services;
 
 public class StravaTokenService(
+    ILogger<StravaTokenService> _logger,
     AuthenticationApi _authApi,
     IUserRepository _usersRepository)
 {
@@ -22,11 +24,23 @@ public class StravaTokenService(
         {
             tokenResponse = await _authApi.RefreshToken(user.RefreshToken);
         }
-        catch
+        catch (StravaTokenExchangeException ex)
         {
+            _logger.LogWarning(
+                "Strava token refresh failed for user {UserId}: status={StatusCode}, error={Error}, description={Description}",
+                user.Id,
+                (int)ex.StatusCode,
+                ex.Error,
+                ex.ErrorDescription);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Unexpected Strava token refresh failure for user {UserId}", user.Id);
             return null;
         }
 
+        user.RefreshToken = tokenResponse.RefreshToken;
         user.AccessToken = tokenResponse.AccessToken;
         user.TokenExpiresAt = tokenResponse.ExpiresAt;
         if (!string.IsNullOrWhiteSpace(tokenResponse.Scope))
