@@ -45,23 +45,16 @@ public sealed class RaceTilesRecurringJobRegistrationService(
     IConfiguration configuration,
     ILogger<RaceTilesRecurringJobRegistrationService> logger) : IHostedService
 {
-    public Task StartAsync(CancellationToken cancellationToken)
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
         var cron = configuration[AppConfig.RaceTilesWeeklyCron] ?? AppConfig.DefaultRaceTilesWeeklyCron;
-        recurringJobs.AddOrUpdate<IRaceTilesBuildJob>(
-            "race-pmtiles-weekly",
-            AppConfig.RaceTilesQueueName,
-            job => job.RunAsync(),
-            cron,
-            new RecurringJobOptions
-            {
-                TimeZone = TimeZoneInfo.Utc,
-            });
+        await HangfireStartupRetry.ExecuteAsync(() => recurringJobs.AddOrUpdate<IRaceTilesBuildJob>(
+            "race-pmtiles-weekly", AppConfig.RaceTilesQueueName, job => job.RunAsync(), cron,
+            new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc }), cancellationToken);
         logger.LogInformation(
             "Registered weekly race PMTiles build with cron {Cron} on queue {Queue}.",
             cron,
             AppConfig.RaceTilesQueueName);
-        return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
