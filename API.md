@@ -532,6 +532,10 @@ Anonymous remote MCP endpoint exposing `post_graphhopper_route_simple`.
 
 ## Job Queue
 
+### `DELETE /api/manage/queues/{queueName}`
+
+The legacy admin bulk wipe is disabled. Authorized requests return `409 Conflict` without modifying the queue or job state. Requests without a valid admin key return `401 Unauthorized`.
+
 ### `POST /queue/{jobType}`
 
 🔒 Authenticated

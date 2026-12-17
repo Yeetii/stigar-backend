@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using BAMCIS.GeoJSON;
 using Microsoft.Extensions.Logging;
 using Stigar.Core.Models;
@@ -119,6 +120,43 @@ public class ShardFeatureClient(IShardRepository shardRepository, ILogger<ShardF
 
     private static readonly Dictionary<uint, string> RenderPropertyKeys = CreateRenderPropertyKeys();
     private static readonly Dictionary<uint, string> RenderPropertyValues = CreateRenderPropertyValues();
+
+    /// <summary>Reads one shard at a time and decodes lines on demand without building render features.</summary>
+    public async IAsyncEnumerable<(string OsmId, LineString Geometry)> StreamHighwayLines(
+        IEnumerable<(int x, int y)> shardKeys,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var seenKeys = new HashSet<(int x, int y)>();
+        var seenFeatures = new HashSet<ulong>();
+        foreach (var key in shardKeys)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!seenKeys.Add(key))
+                continue;
+
+            Shard shard;
+            try
+            {
+                shard = await GetShardWithContext(key, cancellationToken);
+            }
+            catch (InvalidOperationException ex) when (ex.InnerException is not OutOfMemoryException)
+            {
+                _logger.LogWarning(ex, "Failed to load a highway shard; features from that tile will be missing for this batch.");
+                continue;
+            }
+
+            foreach (var owned in shard.Owned)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var osmId = owned.OsmId;
+                if (!seenFeatures.Add(owned.Id) || owned.Type != ShardFeatureType.LineString ||
+                    string.IsNullOrWhiteSpace(osmId))
+                    continue;
+
+                yield return (osmId, (LineString)PackedGeometryCodec.Decode(owned.Type, owned.Geometry));
+            }
+        }
+    }
 
     public virtual async Task<IReadOnlyList<Feature>> GetFeaturesForShards(
         IEnumerable<(int x, int y)> shardKeys,

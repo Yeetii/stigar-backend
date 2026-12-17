@@ -19,33 +19,18 @@ public sealed class PollingJobRegistrationHostedService(
     public const string ActivityPollingRecurringJobId = "poll-activity-processing-jobs";
     public const string ActivityPollingCron = "*/5 * * * *";
 
-    public Task StartAsync(CancellationToken cancellationToken)
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
-        recurringJobs.AddOrUpdate<IAdminBoundaryMetricsPollingJob>(
-            AdminBoundaryMetricsPollingJob.RecurringJobId,
-            AppConfig.BackendPollingQueueName,
-            job => job.RunAsync(CancellationToken.None),
-            () => AdminBoundaryMetricsPollingJob.CronExpression,
-            PollingOptions());
-
-        recurringJobs.AddOrUpdate<IQueueActivityJobs>(
-            ActivityPollingRecurringJobId,
-            AppConfig.BackendPollingQueueName,
-            job => job.PollAndQueueAsync(CancellationToken.None),
-            () => ActivityPollingCron,
-            PollingOptions());
-
-        recurringJobs.AddOrUpdate<IAdminStatusSnapshotJob>(
-            AdminStatusSnapshotJob.RecurringJobId,
-            AppConfig.BackendPollingQueueName,
-            job => job.RunAsync(CancellationToken.None),
-            () => AdminStatusSnapshotJob.CronExpression,
-            PollingOptions());
+        await HangfireStartupRetry.ExecuteAsync(() =>
+        {
+            recurringJobs.AddOrUpdate<IAdminBoundaryMetricsPollingJob>(AdminBoundaryMetricsPollingJob.RecurringJobId, AppConfig.BackendPollingQueueName, job => job.RunAsync(CancellationToken.None), () => AdminBoundaryMetricsPollingJob.CronExpression, PollingOptions());
+            recurringJobs.AddOrUpdate<IQueueActivityJobs>(ActivityPollingRecurringJobId, AppConfig.BackendPollingQueueName, job => job.PollAndQueueAsync(CancellationToken.None), () => ActivityPollingCron, PollingOptions());
+            recurringJobs.AddOrUpdate<IAdminStatusSnapshotJob>(AdminStatusSnapshotJob.RecurringJobId, AppConfig.BackendPollingQueueName, job => job.RunAsync(CancellationToken.None), () => AdminStatusSnapshotJob.CronExpression, PollingOptions());
+        }, cancellationToken);
 
         logger.LogInformation(
             "Registered admin-boundary, activity polling and status snapshot jobs on Hangfire queue {Queue}",
             AppConfig.BackendPollingQueueName);
-        return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

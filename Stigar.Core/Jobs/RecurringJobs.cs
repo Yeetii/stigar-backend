@@ -35,7 +35,7 @@ public sealed class RecurringJobRegistrationHostedService(
     IRecurringJobManager recurringJobs,
     ILogger<RecurringJobRegistrationHostedService> logger) : IHostedService
 {
-    public Task StartAsync(CancellationToken cancellationToken)
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
         var method = typeof(IRecurringJobDispatcher).GetMethod(nameof(IRecurringJobDispatcher.RunAsync))!;
 
@@ -47,13 +47,15 @@ public sealed class RecurringJobRegistrationHostedService(
             // otherwise Hangfire uses "default", which no worker here serves.
             var hangfireJob = new Job(
                 typeof(IRecurringJobDispatcher), method, [job.JobId], AppConfig.RecurringJobsQueueName);
-            recurringJobs.AddOrUpdate(job.JobId, hangfireJob, job.Cron,
-                new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc });
+            await HangfireStartupRetry.ExecuteAsync(
+                () => recurringJobs.AddOrUpdate(job.JobId, hangfireJob, job.Cron,
+                    new RecurringJobOptions { TimeZone = TimeZoneInfo.Utc }),
+                cancellationToken);
         }
 
         logger.LogInformation("Registered {Count} native Hangfire recurring jobs", jobs.Count());
-        return Task.CompletedTask;
     }
+
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

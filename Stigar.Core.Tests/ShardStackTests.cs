@@ -137,6 +137,31 @@ public class ShardStackTests
     }
 
     [Fact]
+    public async Task StreamHighwayLines_DoesNotLoadLaterShardsUntilRequested()
+    {
+        var geometry = PackedGeometryCodec.Encode(new LineString(
+            [new Position(10, 59), new Position(10.01, 59.01)])).bytes;
+        var line = new ShardFeature { Id = 1, OsmId = "way/1", Type = ShardFeatureType.LineString, Geometry = geometry };
+        var nextLine = new ShardFeature { Id = 2, OsmId = "way/2", Type = ShardFeatureType.LineString, Geometry = geometry };
+        var repository = new FakeShardRepository(new Dictionary<(int z, int x, int y), Shard>
+        {
+            [(12, 5, 6)] = new Shard { Owned = [new ShardFeature { Id = 3, Type = ShardFeatureType.Point }, line] },
+            [(12, 5, 7)] = new Shard { Owned = [line, nextLine] }
+        });
+        var client = new ShardFeatureClient(repository,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ShardFeatureClient>.Instance);
+
+        await using var lines = client.StreamHighwayLines([(5, 6), (5, 6), (5, 7)]).GetAsyncEnumerator();
+        Assert.True(await lines.MoveNextAsync());
+        Assert.Equal("way/1", lines.Current.OsmId);
+        Assert.Equal(1, repository.GetCalls);
+        Assert.True(await lines.MoveNextAsync());
+        Assert.Equal("way/2", lines.Current.OsmId);
+        Assert.Equal(2, repository.GetCalls);
+        Assert.False(await lines.MoveNextAsync());
+    }
+
+    [Fact]
     public async Task ShardFeatureClient_GetFeaturesForShards_DoesNotThrowDuringConcurrentEviction()
     {
         var shards = Enumerable.Range(0, 220)
