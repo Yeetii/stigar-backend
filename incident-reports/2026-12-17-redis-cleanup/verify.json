@@ -1,0 +1,91 @@
+{
+ "after": {
+  "aof_base_size": "1151284662",
+  "aof_current_size": "1575023366",
+  "aof_enabled": "1",
+  "aof_rewrite_in_progress": "0",
+  "aof_rewrite_scheduled": "0",
+  "aof_rewrites": "0",
+  "connected_clients": "10",
+  "db0": "keys=248783,expires=237179,avg_ttl=188938001,subexpiry=0",
+  "evicted_keys": "0",
+  "expired_keys": "2",
+  "host_mem_available_mib": 2108,
+  "host_memory_stall_percent": 0.0,
+  "host_swap_free_mib": 2434,
+  "latest_fork_usec": "49871",
+  "loading": "0",
+  "maxmemory": "0",
+  "mem_fragmentation_ratio": "3.18",
+  "rdb_bgsave_in_progress": "0",
+  "rdb_changes_since_last_save": "407",
+  "rdb_last_bgsave_status": "ok",
+  "rdb_last_cow_size": "7909376",
+  "rdb_saves": "26",
+  "total_commands_processed": "18779811",
+  "used_memory": "551003208",
+  "used_memory_peak": "2354576968",
+  "used_memory_rss": "1751707648",
+  "utc": "2026-12-17T23:44:17Z"
+ },
+ "allowed_queues": [
+  "calculatevisitedpathsjobs",
+  "calculatevisitedareasjobs",
+  "enrichadminboundaryjobs",
+  "calculatesummitsjobs"
+ ],
+ "batches": 5801,
+ "before": {
+  "aof_base_size": "1151284662",
+  "aof_current_size": "1574999005",
+  "aof_enabled": "1",
+  "aof_rewrite_in_progress": "0",
+  "aof_rewrite_scheduled": "0",
+  "aof_rewrites": "0",
+  "connected_clients": "10",
+  "db0": "keys=248778,expires=237174,avg_ttl=220236483,subexpiry=0",
+  "evicted_keys": "0",
+  "expired_keys": "2",
+  "host_mem_available_mib": 2127,
+  "host_memory_stall_percent": 0.0,
+  "host_swap_free_mib": 2430,
+  "latest_fork_usec": "49871",
+  "loading": "0",
+  "maxmemory": "0",
+  "mem_fragmentation_ratio": "3.18",
+  "rdb_bgsave_in_progress": "0",
+  "rdb_changes_since_last_save": "173",
+  "rdb_last_bgsave_status": "ok",
+  "rdb_last_cow_size": "7909376",
+  "rdb_saves": "26",
+  "total_commands_processed": "15830947",
+  "used_memory": "551086112",
+  "used_memory_peak": "2354576968",
+  "used_memory_rss": "1752100864",
+  "utc": "2026-12-17T23:42:56Z"
+ },
+ "delete": false,
+ "elapsed_seconds": 81,
+ "examples_by_reason": {
+  "missing": [
+   "00000383-3fcb-4483-9220-d16793f44f18",
+   "00001eff-736f-479f-8d49-63c267d86e77",
+   "00002201-1e21-4205-8410-1ba22202c4db"
+  ],
+  "state": [
+   "00017ccb-86b1-4420-ad2a-216b475be7e0",
+   "00031e60-577b-4fc4-8069-6d84e44d082c",
+   "00040a35-edec-4900-ac2d-843bf6485266"
+  ]
+ },
+ "matched": 0,
+ "matched_by_queue": {},
+ "mode": "verify",
+ "pause_seconds": {},
+ "processed": 1450040,
+ "skipped_by_reason": {
+  "missing": 1402420,
+  "state": 47620
+ },
+ "skipped_other_queues": {}
+}

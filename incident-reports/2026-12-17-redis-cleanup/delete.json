@@ -1,0 +1,90 @@
+{
+ "after": {
+  "aof_base_size": "1151284662",
+  "aof_current_size": "1574980760",
+  "aof_enabled": "1",
+  "aof_rewrite_in_progress": "0",
+  "aof_rewrite_scheduled": "0",
+  "aof_rewrites": "0",
+  "connected_clients": "10",
+  "db0": "keys=248773,expires=237169,avg_ttl=199007379,subexpiry=0",
+  "evicted_keys": "0",
+  "expired_keys": "2",
+  "host_mem_available_mib": 2100,
+  "host_memory_stall_percent": 0.0,
+  "host_swap_free_mib": 2424,
+  "latest_fork_usec": "70696",
+  "loading": "0",
+  "maxmemory": "0",
+  "mem_fragmentation_ratio": "3.21",
+  "rdb_bgsave_in_progress": "0",
+  "rdb_changes_since_last_save": "171954",
+  "rdb_last_bgsave_status": "ok",
+  "rdb_last_cow_size": "132534272",
+  "rdb_saves": "25",
+  "total_commands_processed": "15830048",
+  "used_memory": "551016408",
+  "used_memory_peak": "2354576968",
+  "used_memory_rss": "1767731200",
+  "utc": "2026-12-17T23:42:22Z"
+ },
+ "allowed_queues": [
+  "calculatevisitedpathsjobs",
+  "calculatevisitedareasjobs",
+  "enrichadminboundaryjobs",
+  "calculatesummitsjobs"
+ ],
+ "batches": 5801,
+ "before": {
+  "aof_base_size": "1151284662",
+  "aof_current_size": "1292559404",
+  "aof_enabled": "1",
+  "aof_rewrite_in_progress": "0",
+  "aof_rewrite_scheduled": "0",
+  "aof_rewrites": "0",
+  "connected_clients": "10",
+  "db0": "keys=4455899,expires=237035,avg_ttl=253095676,subexpiry=0",
+  "evicted_keys": "0",
+  "expired_keys": "2",
+  "host_mem_available_mib": 1829,
+  "host_memory_stall_percent": 0.0,
+  "host_swap_free_mib": 2074,
+  "latest_fork_usec": "70964",
+  "loading": "0",
+  "maxmemory": "0",
+  "mem_fragmentation_ratio": "0.67",
+  "rdb_bgsave_in_progress": "0",
+  "rdb_changes_since_last_save": "147",
+  "rdb_last_bgsave_status": "ok",
+  "rdb_last_cow_size": "3907584",
+  "rdb_saves": "5",
+  "total_commands_processed": "216765",
+  "used_memory": "2322597208",
+  "used_memory_peak": "2354576968",
+  "used_memory_rss": "1555062784",
+  "utc": "2026-12-17T23:18:55Z"
+ },
+ "delete": true,
+ "elapsed_seconds": 1407,
+ "examples_by_reason": {
+  "state": [
+   "00017ccb-86b1-4420-ad2a-216b475be7e0",
+   "00031e60-577b-4fc4-8069-6d84e44d082c",
+   "00040a35-edec-4900-ac2d-843bf6485266"
+  ]
+ },
+ "matched": 1402420,
+ "matched_by_queue": {
+  "calculatesummitsjobs": 65340,
+  "calculatevisitedareasjobs": 476398,
+  "calculatevisitedpathsjobs": 642603,
+  "enrichadminboundaryjobs": 218079
+ },
+ "mode": "delete",
+ "pause_seconds": {},
+ "processed": 1450040,
+ "skipped_by_reason": {
+  "state": 47620
+ },
+ "skipped_other_queues": {}
+}
