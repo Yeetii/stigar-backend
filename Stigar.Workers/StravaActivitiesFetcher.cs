@@ -24,9 +24,14 @@ public class StravaActivitiesFetcher(ILogger<StravaActivitiesFetcher> _logger, A
             try
             {
                 var user = await _userRepository.GetById(fetchJob.UserId, cancellationToken);
-                accessToken = user is null
-                    ? null
-                    : await _stravaTokenService.GetValidAccessToken(user);
+                if (user is null)
+                {
+                    // Unknown users are permanent failures: retrying cannot produce a token.
+                    _logger.LogWarning("Ignoring activities fetch for unknown user {UserId}.", safeUserId);
+                    return;
+                }
+
+                accessToken = await _stravaTokenService.GetValidAccessToken(user);
                 if (string.IsNullOrWhiteSpace(accessToken))
                 {
                     throw new InvalidOperationException(

@@ -33,6 +33,8 @@ public class DeleteAccount(
 
         // Revoke the Strava grant before enqueuing local deletion. Best effort:
         // a revoked or unreachable Strava must never stop us deleting locally.
+        // If revocation fails, the grant survives and Strava keeps sending webhook
+        // events for this athlete; the fetch workers now ignore unknown users.
         try
         {
             if (!string.IsNullOrEmpty(user.RefreshToken))
@@ -42,7 +44,9 @@ public class DeleteAccount(
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Could not revoke Strava grant for user {UserId}", LogInput.Sanitize(user.Id));
+            _logger.LogError(ex,
+                "Could not revoke Strava grant for user {UserId}; continuing local deletion, residual webhook events will be ignored.",
+                LogInput.Sanitize(user.Id));
         }
 
         jobs.EnqueueAccountDelete(new AccountDeleteJob { UserId = user.Id });

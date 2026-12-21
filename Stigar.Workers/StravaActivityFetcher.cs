@@ -28,9 +28,18 @@ namespace Stigar.Workers
                 }
 
                 var user = await _userRepository.GetById(fetchJob.UserId, cancellationToken);
-                var accessToken = user is null
-                    ? null
-                    : await _stravaTokenService.GetValidAccessToken(user);
+                if (user is null)
+                {
+                    // Unknown users are permanent failures: retrying cannot produce a token.
+                    // Residual Strava webhook events for deleted athletes end up here.
+                    _logger.LogWarning(
+                        "Ignoring Strava activity {ActivityId} for unknown user {UserId}.",
+                        safeActivityId,
+                        safeUserId);
+                    return;
+                }
+
+                var accessToken = await _stravaTokenService.GetValidAccessToken(user);
                 if (string.IsNullOrWhiteSpace(accessToken))
                 {
                     throw new InvalidOperationException(
