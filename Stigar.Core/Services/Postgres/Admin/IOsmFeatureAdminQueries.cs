@@ -40,6 +40,12 @@ public interface IOsmFeatureAdminQueries
     Task<int> DeleteOsmTileQueriesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Removes the admin-boundary tile-query markers for one admin level (the marker kind is
+    /// <c>adminBoundary:{adminLevel}</c>).
+    /// </summary>
+    Task<int> DeleteOsmTileQueriesAsync(int adminLevel, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Deletes rows from the given domain table. <paramref name="zoom"/> is a storage-zoom guard:
     /// the domain tables have no zoom column, so a zoom that differs from the table's fixed
     /// storage zoom matches no rows.

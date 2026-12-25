@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 using Stigar.Api.Http;
 using Stigar.Core.Services.Postgres.Admin;
 
@@ -25,14 +24,21 @@ public class WipeEmptyAdminBoundaryMarkers(
             return TypedResults.Unauthorized();
 
         var adminLevelParam = context.Request.Query["adminLevel"].ToString();
-        if (!string.IsNullOrWhiteSpace(adminLevelParam) && int.TryParse(adminLevelParam, out var adminLevel))
+        int? adminLevel = null;
+        if (!string.IsNullOrWhiteSpace(adminLevelParam))
         {
-            logger.LogWarning(
-                "adminLevel={AdminLevel} cannot narrow the wipe: osm_tile_queries has no admin_level column; all adminBoundary tile-query markers will be deleted",
-                adminLevel);
+            if (!int.TryParse(adminLevelParam, out var parsedLevel))
+                return TypedResults.BadRequest($"Invalid adminLevel '{adminLevelParam}'.");
+
+            adminLevel = parsedLevel;
+            logger.LogInformation(
+                "Wiping adminBoundary tile-query markers for adminLevel={AdminLevel}",
+                parsedLevel);
         }
 
-        var deleted = await adminQueries.DeleteOsmTileQueriesAsync();
+        var deleted = adminLevel.HasValue
+            ? await adminQueries.DeleteOsmTileQueriesAsync(adminLevel.Value)
+            : await adminQueries.DeleteOsmTileQueriesAsync();
 
         return TypedResults.Ok(deleted);
     }

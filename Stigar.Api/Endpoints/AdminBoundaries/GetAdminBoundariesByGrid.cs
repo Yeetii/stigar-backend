@@ -41,6 +41,8 @@ public class GetAdminBoundariesByGrid(
 
             if (forceRefresh)
                 await RefreshTileAsync(x, y, zoom, adminLevel, cancellationToken);
+            else
+                await EnsureTileIngestedAsync(x, y, zoom, adminLevel, cancellationToken);
 
             var boundaries = await adminBoundaries.GetByTile(x, y, adminLevel, zoom, cancellationToken);
 
@@ -55,10 +57,34 @@ public class GetAdminBoundariesByGrid(
         }
     }
 
+    private async Task EnsureTileIngestedAsync(
+        int x,
+        int y,
+        int zoom,
+        int adminLevel,
+        CancellationToken cancellationToken)
+    {
+        var storageZoom = AdminOsmConstants.AdminBoundaryStorageZoom;
+        var storageTiles = SlippyTileCalculator.GetIntersectingTileKeys(zoom, x, y, storageZoom);
+        var centers = storageTiles
+            .Select(tile =>
+            {
+                var (southWest, northEast) = SlippyTileCalculator.TileIndexToWGS84(tile.x, tile.y, storageZoom);
+                return new Coordinate(
+                    (southWest.Lng + northEast.Lng) / 2,
+                    (southWest.Lat + northEast.Lat) / 2);
+            })
+            .ToList();
+
+        await ingestionService.EnsureAdminBoundariesAsync(centers, adminLevel, cancellationToken);
+    }
+
     private async Task RefreshTileAsync(int x, int y, int zoom, int adminLevel, CancellationToken cancellationToken)
     {
         var (southWest, northEast) = SlippyTileCalculator.TileIndexToWGS84(x, y, zoom);
         var storageZoom = AdminOsmConstants.AdminBoundaryStorageZoom;
+        // Markers are per admin level so a level-4 query never suppresses a level-2 fetch.
+        var markerKind = FeatureKinds.AdminBoundaryQueryKind(adminLevel);
 
         var (swX, swY) = SlippyTileCalculator.WGS84ToTileIndex(southWest, storageZoom);
         var (neX, neY) = SlippyTileCalculator.WGS84ToTileIndex(northEast, storageZoom);
@@ -68,11 +94,22 @@ public class GetAdminBoundariesByGrid(
             for (var tileY = Math.Min(swY, neY); tileY <= Math.Max(swY, neY); tileY++)
             {
                 await tileQueries.Delete(
-                    FeatureKinds.AdminBoundary,
+                    markerKind,
                     storageZoom,
                     tileX,
                     tileY,
                     cancellationToken);
+                if (adminLevel == 4)
+                {
+                    // Region tiles were historically marked under the shared kind; clear it
+                    // too so a forced refresh actually re-fetches them.
+                    await tileQueries.Delete(
+                        FeatureKinds.AdminBoundary,
+                        storageZoom,
+                        tileX,
+                        tileY,
+                        cancellationToken);
+                }
             }
         }
 
@@ -82,6 +119,7 @@ public class GetAdminBoundariesByGrid(
         await ingestionService.EnsureAdminBoundariesAsync(
             [southWest, northEast, center],
             adminLevel,
+            forceRefresh: true,
             cancellationToken);
     }
 

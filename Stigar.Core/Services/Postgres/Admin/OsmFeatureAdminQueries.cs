@@ -69,9 +69,30 @@ public sealed class OsmFeatureAdminQueries(NpgsqlDataSource dataSource) : IOsmFe
     public async Task<int> DeleteOsmTileQueriesAsync(CancellationToken cancellationToken = default)
     {
         await using var command = dataSource.CreateCommand("""
-            DELETE FROM osm_tile_queries WHERE kind = @kind
+            DELETE FROM osm_tile_queries
+            WHERE kind = @kind OR kind LIKE @level_prefix
             """);
         command.Parameters.AddValue("kind", FeatureKinds.AdminBoundary);
+        command.Parameters.AddValue("level_prefix", FeatureKinds.AdminBoundary + ":%");
+        return await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task<int> DeleteOsmTileQueriesAsync(int adminLevel, CancellationToken cancellationToken = default)
+    {
+        // Legacy shared markers only ever belonged to region-level (admin 4) queries.
+        var includeLegacy = adminLevel == 4;
+        await using var command = dataSource.CreateCommand(includeLegacy
+            ? """
+              DELETE FROM osm_tile_queries
+              WHERE kind = @level_kind OR kind = @legacy_kind
+              """
+            : """
+              DELETE FROM osm_tile_queries
+              WHERE kind = @level_kind
+              """);
+        command.Parameters.AddValue("level_kind", FeatureKinds.AdminBoundaryQueryKind(adminLevel));
+        if (includeLegacy)
+            command.Parameters.AddValue("legacy_kind", FeatureKinds.AdminBoundary);
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
